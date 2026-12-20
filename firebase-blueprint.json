@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile, watchlist tickers, trading balance, and temporary account lock state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID matching document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in SULQ header and profile."
+        },
+        "watchlistCodes": {
+          "type": "array",
+          "description": "List of BEI stock codes (up to 50) tracked by the user."
+        },
+        "tradingBalanceIdr": {
+          "type": "number",
+          "description": "Simulated trading cash balance in IDR."
+        },
+        "equityValueIdr": {
+          "type": "number",
+          "description": "Total simulated equity value in IDR."
+        },
+        "accountLocked": {
+          "type": "boolean",
+          "description": "Temporary account lock toggle disabling deposits, withdrawals, and e-IPO orders."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "watchlistCodes",
+        "tradingBalanceIdr",
+        "equityValueIdr",
+        "accountLocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger record for deposit, withdrawal, and e-IPO lock/refund events.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["DEPOSIT", "WITHDRAW", "EIPO_ORDER", "EIPO_REFUND"],
+          "description": "Transaction category."
+        },
+        "amountIdr": {
+          "type": "number",
+          "description": "Positive transaction amount in IDR."
+        },
+        "note": {
+          "type": "string",
+          "description": "Short description note."
+        },
+        "timestampWib": {
+          "type": "string",
+          "description": "Formatted WIB timestamp for display."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amountIdr",
+        "note",
+        "timestampWib",
+        "createdAt"
+      ]
+    },
+    "EipoOrder": {
+      "title": "EipoOrder",
+      "description": "Simulated e-IPO subscription order with allotment status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Display order ID (e.g. EIPO-2026-SLQ8842)."
+        },
+        "ticker": {
+          "type": "string",
+          "description": "4-letter BEI ticker code."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Issuer company name."
+        },
+        "statusBadge": {
+          "type": "string",
+          "enum": ["CONFIRMED", "ALLOTTED", "COMPLETED"],
+          "description": "Current e-IPO order status."
+        },
+        "allocationType": {
+          "type": "string",
+          "enum": ["Pool", "Fixed"],
+          "description": "Allotment allocation scheme."
+        },
+        "lotOrdered": {
+          "type": "integer",
+          "description": "Number of lots ordered."
+        },
+        "warrantBonusLots": {
+          "type": "integer",
+          "description": "Estimated bonus warrant lots."
+        },
+        "pricePerShare": {
+          "type": "number",
+          "description": "Offering price per share in IDR."
+        },
+        "orderValueIdr": {
+          "type": "number",
+          "description": "Total subscription value in IDR."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the order reached terminal COMPLETED status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "orderId",
+        "ticker",
+        "companyName",
+        "statusBadge",
+        "allocationType",
+        "lotOrdered",
+        "warrantBonusLots",
+        "pricePerShare",
+        "orderValueIdr",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user SULQ profile, watchlist, trading balance, and lock status."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Per-user immutable simulated wallet transaction ledger."
+    },
+    "/users/{userId}/eipo_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/EipoOrder" },
+      "description": "Per-user simulated e-IPO subscription orders."
+    }
+  }
+}

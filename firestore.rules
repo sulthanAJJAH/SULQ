@@ -1,0 +1,159 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServerTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Domain validation helpers
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.watchlistCodes is list && data.watchlistCodes.size() <= 50
+        && (data.watchlistCodes.size() == 0 || data.watchlistCodes[0] is string)
+        && data.tradingBalanceIdr is number && data.tradingBalanceIdr >= 0
+        && data.equityValueIdr is number && data.equityValueIdr >= 0
+        && data.accountLocked is bool
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId
+        && data.type in ['DEPOSIT', 'WITHDRAW', 'EIPO_ORDER', 'EIPO_REFUND']
+        && data.amountIdr is number && data.amountIdr > 0
+        && data.note is string && data.note.size() <= 160
+        && data.timestampWib is string && data.timestampWib.size() >= 1 && data.timestampWib.size() <= 40
+        && isValidServerTimestamp(data.createdAt);
+    }
+
+    function isValidEipoOrder(data, userId) {
+      return data.userId == userId
+        && data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 40
+        && data.ticker is string && data.ticker.size() >= 1 && data.ticker.size() <= 10
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+        && data.statusBadge in ['CONFIRMED', 'ALLOTTED', 'COMPLETED']
+        && data.allocationType in ['Pool', 'Fixed']
+        && data.lotOrdered is int && data.lotOrdered >= 1 && data.lotOrdered <= 1000000
+        && data.warrantBonusLots is int && data.warrantBonusLots >= 0 && data.warrantBonusLots <= 1000000
+        && data.pricePerShare is number && data.pricePerShare > 0
+        && data.orderValueIdr is number && data.orderValueIdr > 0
+        && data.completed is bool
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
+    }
+
+    // /users/{userId}: profile, watchlist, wallet balance, account lock
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'userId', 'displayName', 'watchlistCodes',
+          'tradingBalanceIdr', 'equityValueIdr', 'accountLocked',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'displayName', 'watchlistCodes',
+          'tradingBalanceIdr', 'equityValueIdr', 'accountLocked',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'watchlistCodes',
+          'tradingBalanceIdr', 'equityValueIdr', 'accountLocked',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // /users/{userId}/transactions/{txId}: immutable wallet ledger
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(txId)
+          && incoming().keys().hasAll([
+            'userId', 'type', 'amountIdr', 'note', 'timestampWib', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'userId', 'type', 'amountIdr', 'note', 'timestampWib', 'createdAt'
+          ])
+          && isValidTransaction(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      // /users/{userId}/eipo_orders/{orderId}: e-IPO orders with terminal COMPLETED lock
+      match /eipo_orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(orderId)
+          && incoming().keys().hasAll([
+            'userId', 'orderId', 'ticker', 'companyName',
+            'statusBadge', 'allocationType', 'lotOrdered', 'warrantBonusLots',
+            'pricePerShare', 'orderValueIdr', 'completed', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'userId', 'orderId', 'ticker', 'companyName',
+            'statusBadge', 'allocationType', 'lotOrdered', 'warrantBonusLots',
+            'pricePerShare', 'orderValueIdr', 'completed', 'createdAt', 'updatedAt'
+          ])
+          && isValidEipoOrder(incoming(), userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(orderId)
+          && isValidEipoOrder(incoming(), userId)
+          && existing().completed == false
+          && incoming().userId == existing().userId
+          && incoming().orderId == existing().orderId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'statusBadge', 'completed', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+    }
+  }
+}

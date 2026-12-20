@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">SULQ</string>
+    <string name="market_open">MARKET OPEN</string>
+    <string name="market_closed">MARKET CLOSED</string>
+    <string name="market_preopen">PRE-OPEN</string>
+    <string name="market_break">ISTIRAHAT</string>
+    <string name="ihsg_title">IHSG (IDX Composite)</string>
+    <string name="lq45_title">LQ45</string>
+    <string name="search_hint">Cari emiten BEI (mis. BBCA, ANTM, AMMN)...</string>
+    <string name="nav_market">Market</string>
+    <string name="nav_chart">Chart</string>
+    <string name="nav_screener">Screener</string>
+    <string name="nav_flow">Flow</string>
+    <string name="nav_ai">AI</string>
+    <string name="nav_news">Berita</string>
+    <string name="profile_name">SulthanDiviw</string>
+    <string name="view_profile">Lihat Profil</string>
+    <string name="retry">Coba Lagi</string>
+    <string name="cd_profile_avatar">Buka Profil SulthanDiviw</string>
+    <string name="cd_search">Cari saham</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_refresh">Segarkan data pasar</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_send_message">Kirim pertanyaan</string>
+</resources>

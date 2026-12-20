@@ -1,0 +1,6 @@
+{
+  "name": "SULQ",
+  "description": "Real-time Indonesian Stock Market (BEI/IDX) terminal with Stockbit & Floq dark UI, IHSG chart, BSJP/BPJS screener, Serokin Flow, AI Analyst, live news, and e-IPO tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
